@@ -4,6 +4,7 @@
 package guard
 
 import (
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -83,15 +84,17 @@ const waitFix = "use `waitfor` (see `waitfor --help`), which aborts after a few 
 	"waiting for the timeout; in Claude Code, run it with Bash run_in_background to get one notification " +
 	"when it exits"
 
-// Check returns every rule the command violates.
-func Check(command string) []Finding {
+// Check returns every rule the command violates. shell is the shell that will
+// run it ($SHELL): Bash syntax is only wrong when that is not Bash. An empty
+// shell counts as zsh.
+func Check(command, shell string) []Finding {
 	if strings.Contains(command, AllowMarker) {
 		return nil
 	}
 	code := stripHeredocs(command)
 	var out []Finding
 
-	if !runsBash.MatchString(code) {
+	if filepath.Base(shell) != "bash" && !runsBash.MatchString(code) {
 		unquoted := singleQ.ReplaceAllString(code, "''")
 		for _, r := range bashisms {
 			if r.re.MatchString(unquoted) {

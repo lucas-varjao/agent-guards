@@ -31,7 +31,7 @@ func TestCheckBlocks(t *testing.T) {
 		`bash -c 'while true; do sleep 1; done'`,
 	}
 	for _, c := range cases {
-		if len(Check(c)) == 0 {
+		if len(Check(c, "/usr/bin/zsh")) == 0 {
 			t.Errorf("expected block: %s", c)
 		}
 	}
@@ -62,8 +62,34 @@ func TestCheckAllows(t *testing.T) {
 		`git commit -m 'docs: explain wait loops' # agent-guard: allow`,
 	}
 	for _, c := range cases {
-		if fs := Check(c); len(fs) > 0 {
+		if fs := Check(c, "/usr/bin/zsh"); len(fs) > 0 {
 			t.Errorf("unexpected block: %s\n%s", c, Message(fs))
+		}
+	}
+}
+
+func TestCheckUnderBash(t *testing.T) {
+	const bash = "/bin/bash"
+	for _, c := range []string{
+		`mapfile -t files < <(ls)`,
+		`read -ra parts <<< "$line"`,
+		`false | true; echo ${PIPESTATUS[0]}`,
+		`echo ${arr[0]} ${!name} ${name,,}`,
+	} {
+		if fs := Check(c, bash); len(fs) > 0 {
+			t.Errorf("unexpected block: %s\n%s", c, Message(fs))
+		}
+		if len(Check(c, "")) == 0 {
+			t.Errorf("unknown shell: expected block: %s", c)
+		}
+	}
+	for _, c := range []string{
+		`while ! curl -s localhost:8080; do sleep 5; done`,
+		`kubectl get pods -w`,
+		`sleep 120`,
+	} {
+		if len(Check(c, bash)) == 0 {
+			t.Errorf("expected block: %s", c)
 		}
 	}
 }

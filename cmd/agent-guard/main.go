@@ -3,6 +3,9 @@
 //
 //	agent-guard hook            read the hook payload from stdin; exit 2 blocks
 //	agent-guard check -- CMD    dry-run a command string
+//
+// $SHELL is taken as the shell that runs the command: where it is Bash, Bash
+// syntax is allowed.
 package main
 
 import (
@@ -28,7 +31,7 @@ func main() {
 		if len(args) > 0 && args[0] == "--" {
 			args = args[1:]
 		}
-		fs := guard.Check(strings.Join(args, " "))
+		fs := guard.Check(strings.Join(args, " "), os.Getenv("SHELL"))
 		if len(fs) == 0 {
 			fmt.Println("ok")
 			return
@@ -56,7 +59,7 @@ func hook(r io.Reader) int {
 	if cmd == "" {
 		return 0
 	}
-	if fs := guard.Check(cmd); len(fs) > 0 {
+	if fs := guard.Check(cmd, os.Getenv("SHELL")); len(fs) > 0 {
 		fmt.Fprint(os.Stderr, guard.Message(fs))
 		return 2
 	}

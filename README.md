@@ -7,7 +7,7 @@ Duas ferramentas para os erros de shell que agentes (Claude Code, Codex) cometem
   "ainda não". Três erros seguidos abortam com exit 3 em segundos, em vez de esperar o timeout
   inteiro. Veja `waitfor --help`.
 - **`agent-guard`**: hook `PreToolUse` que bloqueia comandos só de bash (`mapfile`, `read -a`,
-  `${!var}`...), loops de espera escritos à mão, `sleep` às cegas e streams sem limite
+  `${!var}`...; só onde o `$SHELL` não é o bash), loops de espera escritos à mão, `sleep` às cegas e streams sem limite
   (`tail -f`, `--watch`, `kubectl rollout status` sem `--timeout`). Se não conseguir ler o
   payload, deixa o comando passar.
 
